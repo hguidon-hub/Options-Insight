@@ -1,4 +1,3 @@
-"""
 OptionInsight
 
 A quantitative finance tool designed to analyze European stock options
@@ -24,7 +23,6 @@ Features
 
 Author: Hugo Guidon
 Version: 1.0
-"""
 
 
 
