@@ -228,30 +228,19 @@ def get_current_price(ticker):
 # DIVIDEND
 
 def get_dividend_yield(ticker):
-#Retrieve the stock's annual dividend yield from Yahoo Finance.
-# Dividend yield is used in the Black-Scholes-Merton model to adjust the expected growth of dividend-paying stocks.
-
     try:
+        info = ticker.info
 
-        # Retrieve the annual dividend yield reported by Yahoo Finance.
-        value = ticker.info.get(
-            "dividendYield"
-        )
+        dividend_rate = info.get("dividendRate")
+        current_price = info.get("currentPrice")
 
-        if value is not None:
+        if dividend_rate and current_price:
+            return float(dividend_rate) / float(current_price)
 
-            value = float(value)
-
-            if value > 1:
-                value /= 100
-
-            return value
+        return 0.0
 
     except Exception:
-        # If dividend information is unavailable, assume the stock does not pay dividends.
-        pass
-
-    return 0.0
+        return 0.0
 
 #Market option price
 
@@ -452,9 +441,7 @@ def display_result(
         f"Historical Volatility: {volatility * 100:.2f}%"
     )
 
-    print(
-        f"Dividend Yield: {dividend_yield:.2f}%"
-    )
+    print(f"Dividend Yield: {dividend_yield * 100:.2f}%")
 
     print(
         f"Risk Free Rate: {RISK_FREE_RATE * 100:.2f}%"
