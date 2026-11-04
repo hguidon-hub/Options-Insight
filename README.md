@@ -1,148 +1,82 @@
-OptionInsight
+# OptionInsight
 
-A quantitative finance tool designed to analyze European stock options
-using the Black-Scholes-Merton model.
+![tests](https://github.com/hguidon-hub/Options-Insight/actions/workflows/tests.yml/badge.svg)
 
-The application retrieves real-time market data from Yahoo Finance,
-calculates theoretical option values and Greeks, compares theoretical
-prices with market prices, and generates visual analytics to help
-investors understand option behavior and risk.
+Command-line tool that prices a **listed equity option** with Black-Scholes-Merton, backs out its
+**implied volatility** from the live bid-ask mid, and tells you whether the market is paying more or
+less than realised volatility justifies, with the Greeks, liquidity and a one-page chart dashboard.
 
-Features
---------
-- Black-Scholes-Merton option pricing
-- Greeks calculation (Delta, Gamma, Theta, Vega, Rho)
-- Historical volatility estimation
-- Dividend yield integration
-- Probability of expiring in-the-money
-- Market option price comparison
-- Historical option value reconstruction
-- Payoff diagram generation
-- Volatility analysis
-- Interactive financial charts
+```
+$ python main.py AAPL --strike 230 --expiry 2026-12-18 --type C --save aapl.png
+```
 
-Author: Hugo Guidon
-Version: 1.0
+## What it does
 
+| Step | Detail |
+|---|---|
+| Contract selection | Snaps the request to a contract that actually trades: nearest **listed expiry**, then nearest **listed strike**. Model and market are always priced on the same contract. |
+| Inputs | Spot (Yahoo), 1-year realised vol (daily log returns), dividend yield rebuilt from cash dividends, risk-free rate from the 13-week T-bill (`^IRX`, converted to continuous compounding) or `--rate`. |
+| Pricing | Black-Scholes-Merton with continuous dividend yield: price, Delta, Gamma, Vega, Theta, Rho, d1/d2, risk-neutral P(ITM). |
+| Implied volatility | Safeguarded Newton-Raphson (falls back to bisection), checked against no-arbitrage bounds. No SciPy dependency. |
+| Market vs model | Mid premium vs BS value at realised vol, and the **volatility risk premium** (IV − HV). |
+| Liquidity | Bid/ask, spread as % of mid, volume, open interest; warns on illiquid or one-sided quotes. |
+| Dashboard | Spot vs theoretical value (repriced daily with no look-ahead), realised vs implied vol, P&L at expiry vs P&L today, Delta/Gamma profile. |
 
+## Install and run
 
-    def black_scholes(...):
-    """
-    Calculate the theoretical value of a European call or put option
-    using the Black-Scholes-Merton pricing model.
+```bash
+git clone https://github.com/hguidon-hub/Options-Insight.git
+cd Options-Insight
+pip install -r requirements.txt
 
-    Parameters:
-        stock_price (float): Current stock price.
-        strike_price (float): Option strike price.
-        time_to_expiration (float): Time remaining until expiration in years.
-        dividend_yield (float): Annual dividend yield.
-        volatility (float): Annualized stock volatility.
-        option_type (str): "call" or "put".
+python main.py AAPL -k 230 -e 2026-12-18 -t C            # report + chart window
+python main.py MSFT -k 450 -e 2027-01-15 -t P --rate 0.04 --save msft.png --no-plot
+python main.py                                            # interactive prompts
+```
 
-    Returns:
-        dict: Option price, Greeks, d1, d2 and probability
-              of expiring in-the-money.
-    """
+## Project structure
 
+```
+optionsinsight/
+  pricing.py       Black-Scholes-Merton, Greeks, implied vol, no-arbitrage bounds (pure math)
+  market_data.py   Yahoo Finance access + pure helpers (vol, dividends, rates, chain selection)
+  analysis.py      Assembles one OptionAnalysis; daily historical reconstruction
+  report.py        Text report
+  plots.py         2x2 matplotlib dashboard
+main.py            CLI
+tests/             17 offline unit tests (fake Yahoo ticker, no network)
+```
 
-    def get_historical_volatility(ticker):
-    """
-    Estimate annualized historical volatility from one year
-    of daily stock returns.
+## Validation
 
-    Volatility is calculated using logarithmic returns and
-    annualized assuming 252 trading days per year.
+The test suite runs on every push (GitHub Actions) and checks:
 
-    Parameters:
-        ticker (str): Stock ticker symbol.
+- Hull's textbook example (S=42, K=40, r=10%, σ=20%, T=0.5: call 4.76, put 0.81)
+- Put-call parity with dividends to 1e-10
+- Every Greek against a finite-difference bump of the price
+- Implied-vol round trip across strikes, vols and option types; `None` on arbitrage violations
+- No look-ahead in the historical reconstruction (shocking future prices leaves past values unchanged)
+- Full pipeline on a fake option chain generated at 30% vol: the solver recovers 30%
 
-    Returns:
-        float: Historical volatility.
-    """
+```bash
+python -m unittest discover -s tests -t . -v
+```
 
+## Methodology notes and limitations
 
+- **European model on American contracts.** US single-stock options are American. For calls on
+  non-dividend payers this changes nothing; for puts and dividend payers the market carries an
+  early-exercise premium, so the implied vol here is slightly biased upward. A binomial tree
+  would fix it.
+- **Flat volatility.** One sigma per contract, no smile or term structure. The point of comparing IV
+  with realised vol is precisely to show where that assumption breaks.
+- **Realised-vol estimator.** Close-to-close on one year of data. Yang-Zhang or a GARCH forecast
+  would be more efficient and more forward-looking.
+- **Historical option chart** is a model reconstruction (rolling 30-day realised vol), not historical
+  traded premiums, which Yahoo does not provide.
+- **Data.** Yahoo Finance is free, delayed and occasionally wrong; quotes outside market hours can
+  have zero bid/ask, in which case the last trade is used and the report warns about it.
 
-    def get_current_price(ticker):
-    """
-    Retrieve the latest available stock price from Yahoo Finance.
+## Author
 
-    Parameters:
-        ticker (str): Stock ticker symbol.
-
-    Returns:
-        float: Current market price.
-    """
-
-
-
-    def get_dividend_yield(ticker):
-    """
-    Retrieve the annual dividend yield of a stock.
-
-    Dividend yield is incorporated into the Black-Scholes-Merton
-    model to account for expected cash distributions.
-
-    Parameters:
-        ticker (str): Stock ticker symbol.
-
-    Returns:
-        float: Dividend yield as a decimal.
-    """
-
-
-
-    def get_market_option_price(...):
-    """
-    Retrieve option market data from Yahoo Finance.
-
-    Searches the option chain for the contract nearest to the
-    requested strike and estimates a market premium using
-    bid-ask midpoint pricing.
-
-    Returns:
-        dict: Market option data and estimated premium.
-    """
-
-
-
-
-    def build_option_history(...):
-    """
-    Reconstruct historical theoretical option values.
-
-    For each trading day, the option price is recalculated using
-    historical stock prices, rolling volatility and remaining
-    time-to-expiration.
-
-    Returns:
-        list: Historical option values.
-    """
-
-
-
-    def display_result(...):
-    """
-    Display a complete option analysis report.
-
-    Includes:
-    - Option theoretical value
-    - Market premium
-    - Greeks
-    - Implied risk metrics
-    - Probability of expiring in-the-money
-    """
-
-
-
-    # plot_option_history()
-    # Shows how the theoretical option value evolved through time.
-
-    # plot_stock_vs_option()
-    # Compares stock price movements with option value variations.
-
-    # plot_payoff_diagram()
-    # Visualizes profit and loss at expiration across different
-    # underlying stock prices.
-
-    # plot_volatility_history()
-    # Displays the evolution of historical volatility over time.
+Hugo Guidon, MSc in Finance (Financial Markets), emlyon business school.
