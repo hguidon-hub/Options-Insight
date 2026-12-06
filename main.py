@@ -2,7 +2,7 @@
 
 Examples
 --------
-    python main.py AAPL --strike 230 --expiry 2026-12-18 --type C
+    python main.py AAPL --strike 230 --expiry 2027-06-18 --type C
     python main.py MSFT -k 450 -e 2027-01-15 -t P --rate 0.04 --save msft_put.png --no-plot
     python main.py            # interactive prompts
 """

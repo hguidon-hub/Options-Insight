@@ -1,4 +1,4 @@
-# OptionInsight
+# Options Insight
 
 ![tests](https://github.com/hguidon-hub/Options-Insight/actions/workflows/tests.yml/badge.svg)
 
@@ -7,7 +7,7 @@ Command-line tool that prices a **listed equity option** with Black-Scholes-Mert
 less than realised volatility justifies, with the Greeks, liquidity and a one-page chart dashboard.
 
 ```
-$ python main.py AAPL --strike 230 --expiry 2026-12-18 --type C --save aapl.png
+$ python main.py AAPL --strike 230 --expiry 2027-06-18 --type C --save aapl.png
 ```
 
 ## What it does
@@ -29,8 +29,8 @@ git clone https://github.com/hguidon-hub/Options-Insight.git
 cd Options-Insight
 pip install -r requirements.txt
 
-python main.py AAPL -k 230 -e 2026-12-18 -t C            # report + chart window
-python main.py MSFT -k 450 -e 2027-01-15 -t P --rate 0.04 --save msft.png --no-plot
+python main.py AAPL -k 230 -e 2027-06-18 -t C            # report + chart window
+python main.py MSFT -k 450 -e 2028-01-21 -t P --rate 0.04 --save msft.png --no-plot
 python main.py                                            # interactive prompts
 ```
 
